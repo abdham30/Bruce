@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>ChatGPT integration fixture</title>
+<style>
+  body { font: 16px system-ui; margin: 20px; }
+  main { max-width: 600px; margin: auto; }
+  #web-mobile-root > main { position: fixed; inset: 45px 0 0; max-width: none; margin: 0; padding: 20px; }
+  #web-mobile-root button[data-testid="send-button"] { position: absolute; right: 20px; top: 24px; }
+  #prompt-textarea, #mobile-composer-prompt, [data-composer-markdown] { min-height: 40px; border: 1px solid; white-space: pre-wrap; }
+</style>
+<nav>
+  <a href="/c/other">Other conversation</a>
+  <a href="/c/created">Original conversation</a>
+</nav>
+<main>
+  <div id="turns"></div>
+  <div id="prompt-textarea" contenteditable="true" role="textbox" aria-label="Message"></div>
+  <button data-testid="send-button">Send</button>
+</main>
+<script>
+  const turns = document.getElementById('turns');
+  let editor = document.getElementById('prompt-textarea');
+  const mobile = new URLSearchParams(location.search).has('mobile-composer');
+  const signedIn = new URLSearchParams(location.search).has('signed-in-composer');
+  if (signedIn) {
+    editor.removeAttribute('id');
+    editor.setAttribute('data-composer-markdown', '');
+    editor.classList.add('ProseMirror');
+  }
+  if (mobile) {
+    const textarea = document.createElement('textarea');
+    textarea.id = 'mobile-composer-prompt';
+    textarea.setAttribute('aria-label', 'Message');
+    editor.replaceWith(textarea);
+    editor = textarea;
+    const main = editor.closest('main');
+    const shell = document.createElement('div');
+    shell.id = 'web-mobile-root';
+    main.replaceWith(shell);
+    shell.append(main);
+  }
+  const send = document.querySelector('[data-testid="send-button"]');
+  let count = 0;
+  function add(role, text, identifier) {
+    if (signedIn) {
+      const message = document.createElement('div');
+      message.dataset.chatgptSearchMessageIds = identifier;
+      message.textContent = text;
+      if (role === 'user') {
+        const wrapper = document.createElement('div');
+        wrapper.dataset.virtualizedTurn = '';
+        const turn = document.createElement('div');
+        turn.dataset.turnKey = identifier;
+        message.dataset.acceptedPromptId = identifier;
+        turn.append(message);
+        wrapper.append(turn);
+        turns.append(wrapper);
+      } else {
+        message.dataset.chatgptAssistantResponse = '';
+        turns.lastElementChild.firstElementChild.append(message);
+      }
+      return message;
+    }
+    if (mobile) {
+      const message = document.createElement('li');
+      message.dataset.messageRole = role;
+      message.id = identifier;
+      message.textContent = text;
+      turns.append(message);
+      return message;
+    }
+    const article = document.createElement('article');
+    article.dataset.testid = 'conversation-turn-' + ++count;
+    const message = document.createElement('div');
+    message.dataset.messageAuthorRole = role;
+    message.dataset.messageId = identifier;
+    message.textContent = text;
+    article.append(message);
+    turns.append(article);
+    return message;
+  }
+  function response(identifier) {
+    send.dataset.testid = 'stop-button';
+    const message = add('assistant', '', identifier);
+    if (!mobile && !signedIn) message.dataset.isStreaming = 'true';
+    const markdown = document.createElement('div');
+    if (signedIn) markdown.dataset.markdownTextStyle = 'assistant-message';
+    else markdown.className = 'markdown';
+    const pre = document.createElement('pre');
+    const code = document.createElement('code');
+    code.className = 'language-js';
+    pre.append(code);
+    markdown.append(pre);
+    message.append(markdown);
+    setTimeout(() => {
+      code.textContent = 'import library from "typeorm";';
+      if (mobile) message.setAttribute('data-assistant-content-started', '');
+    }, mobile ? 1300 : 250);
+    setTimeout(() => {
+      if (mobile) {
+        message.setAttribute('data-message-complete', '');
+      } else if (signedIn) {
+        message.setAttribute('data-final-response', '');
+      } else {
+        delete message.dataset.isStreaming;
+        const done = document.createElement('button');
+        done.dataset.testid = 'copy-turn-action-button';
+        done.textContent = 'Copy response';
+        message.parentElement.append(done);
+      }
+      send.dataset.testid = 'send-button';
+    }, 550);
+  }
+  function load() {
+    turns.replaceChildren();
+    if (location.pathname !== '/') {
+      add('user', 'Previously sent message', 'old-user');
+      add('assistant', 'Previously completed response', 'old-response');
+    }
+  }
+  send.addEventListener('click', () => {
+    const message = editor.value ?? editor.innerText;
+    if (send.dataset.testid !== 'send-button' || !message.trim()) return;
+    if (location.pathname === '/') history.replaceState({}, '', mobile ? '/uc/signed-out' : '/c/created');
+    add('user', message, 'user-' + count).style.whiteSpace = 'pre-wrap';
+    if ('value' in editor) editor.value = '';
+    else editor.textContent = '';
+    response('response-' + count);
+  });
+  document.querySelectorAll('nav a').forEach(link => link.onclick = event => {
+    event.preventDefault();
+    history.pushState({}, '', link.href);
+    setTimeout(load, 160);
+  });
+  addEventListener('popstate', load);
+  load();
+</script>
+</html>

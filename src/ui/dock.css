@@ -1,0 +1,9 @@
+@media (min-width: 1200px) {
+  :root:has(> #bruce-extension[data-docked]) > body {
+    max-width: calc(100% - var(--bruce-dock-space));
+  }
+
+  :root:has(> #bruce-extension[data-docked][data-side="left"]) > body {
+    margin-left: var(--bruce-dock-space);
+  }
+}

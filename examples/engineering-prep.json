@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "engineering-prep",
+  "name": "Engineering Exam Preparation",
+  "defaultSeverity": "soft",
+  "prompt": { "mode": "adaptive", "budget": 2200, "suggestions": true, "guard": true },
+  "phases": [
+    { "id": "concept", "name": "Concept Explanation", "order": 0, "description": "Explain from fundamentals in accessible language. Include examples and relevant diagrams.", "criteria": "I can explain the concept and solve a representative example." },
+    { "id": "jntu-answer", "name": "JNTU Examination Answers", "order": 1, "description": "Use a marks-based answer structure with definitions, diagrams and derivations where relevant.", "criteria": "I have reviewed a representative examination answer." },
+    { "id": "revision", "name": "Examination Cheat Sheet", "order": 2, "description": "Summarize essential formulas, keywords, definitions and diagrams for last-minute revision.", "criteria": "The revision notes cover the supplied syllabus." }
+  ],
+  "groups": [
+    {
+      "id": "syllabus", "keyword": "SYLLABUS", "scope": "project", "pinned": true,
+      "rules": [
+        { "id": "use-syllabus", "description": "Follow the syllabus supplied in this conversation. Ask for it if it is missing.", "severity": "hard" }
+      ]
+    },
+    {
+      "id": "diagrams", "keyword": "DIAGRAMS", "scope": "phase", "phaseId": "concept",
+      "rules": [
+        { "id": "relevant-diagrams", "description": "Include labeled diagrams when they clarify relationships or steps.", "severity": "soft" }
+      ]
+    },
+    {
+      "id": "jntu", "keyword": "JNTU", "scope": "phase", "phaseId": "jntu-answer", "pinned": true,
+      "rules": [
+        { "id": "examination-headings", "description": "Use the Definition and Explanation headings in examination answers.", "severity": "hard",
+          "validationType": "required-headings", "validationConfig": { "values": ["Definition", "Explanation"] } }
+      ]
+    },
+    {
+      "id": "exam-revision", "keyword": "EXAM-FOCUSED", "scope": "phase", "phaseId": "revision",
+      "rules": [
+        { "id": "revision-density", "description": "Keep revision notes concise and highlight essential formulas, definitions and points.", "severity": "hard" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "developer-project",
+  "name": "Software Development",
+  "defaultSeverity": "hard",
+  "prompt": { "mode": "adaptive", "budget": 2500, "suggestions": true, "guard": true },
+  "phases": [
+    { "id": "requirements", "name": "Requirements", "order": 0, "description": "Clarify observable behavior, constraints and acceptance criteria." },
+    { "id": "architecture", "name": "Architecture", "order": 1, "description": "Describe data flow, module boundaries and failure cases." },
+    { "id": "implementation", "name": "Implementation", "order": 2, "description": "Implement changes through the existing feature entry points." },
+    { "id": "testing", "name": "Testing", "order": 3, "description": "Verify normal behavior and important regressions." },
+    { "id": "audit", "name": "Security Audit", "order": 4, "description": "Review trust boundaries and handling of untrusted input." },
+    { "id": "deployment", "name": "Deployment", "order": 5, "description": "Describe prerequisites, verification and rollback." }
+  ],
+  "groups": [
+    {
+      "id": "security", "keyword": "SECURITY", "name": "Security requirements", "scope": "project", "pinned": true,
+      "rules": [
+        { "id": "no-credentials", "description": "Never hardcode credentials in generated code.", "severity": "hard",
+          "validationType": "pattern", "validationConfig": { "pattern": "password[ ]{0,8}=[ ]\"", "match": "forbid", "sensitive": true } },
+        { "id": "validate-input", "description": "Validate untrusted inputs at trust boundaries.", "severity": "hard" },
+        { "id": "secure-defaults", "description": "Use secure defaults.", "severity": "hard" }
+      ]
+    },
+    {
+      "id": "developers", "keyword": "DEVELOPERS", "scope": "project",
+      "rules": [{ "id": "audience", "description": "Target professional developers and prioritize technical workflows.", "severity": "soft" }]
+    },
+    {
+      "id": "zero-deps", "keyword": "ZERO-DEPS", "scope": "project",
+      "rules": [
+        { "id": "no-runtime-deps", "description": "Do not introduce runtime third-party dependencies.", "severity": "hard",
+          "validationType": "forbidden-dependencies", "validationConfig": { "values": ["*"] } }
+      ]
+    },
+    {
+      "id": "no-orm", "keyword": "NO-ORM", "scope": "project",
+      "rules": [
+        { "id": "no-orm-imports", "description": "Do not use any ORM.", "severity": "hard",
+          "validationType": "forbidden-imports", "validationConfig": { "values": ["sequelize", "typeorm", "@prisma/client", "sqlalchemy", "django.db"] } },
+        { "id": "no-orm-packages", "description": "Exclude ORM packages from generated dependency declarations.", "severity": "hard",
+          "validationType": "forbidden-dependencies", "validationConfig": { "values": ["sequelize", "typeorm", "@prisma/client", "prisma"] } }
+      ]
+    },
+    {
+      "id": "strict-types", "keyword": "STRICT-TYPES", "scope": "phase", "phaseId": "implementation",
+      "rules": [{ "id": "domain-types", "description": "Use precise domain types and preserve the project's type checks.", "severity": "soft" }]
+    }
+  ]
+}
